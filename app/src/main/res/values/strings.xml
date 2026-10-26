@@ -6,4 +6,6 @@
     <string name="screen_settings">Настройки</string>
     <string name="action_back">Назад</string>
     <string name="action_close">Закрыть</string>
+    <string name="timer_countdown_loading">—:—:—</string>
+    <string name="timer_interval_loading">…</string>
 </resources>

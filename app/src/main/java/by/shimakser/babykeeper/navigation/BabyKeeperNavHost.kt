@@ -1,12 +1,16 @@
 package by.shimakser.babykeeper.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import by.shimakser.babykeeper.ui.home.HomeScreen
+import by.shimakser.babykeeper.data.BabyKeeperRepository
+import by.shimakser.babykeeper.data.babyKeeperDataStore
+import by.shimakser.babykeeper.ui.home.HomeRoute
 import by.shimakser.babykeeper.ui.nightlight.NightLightScreen
 import by.shimakser.babykeeper.ui.settings.SettingsScreen
 import by.shimakser.babykeeper.ui.sounds.SoundsScreen
@@ -17,13 +21,16 @@ fun BabyKeeperNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
+    val context = LocalContext.current.applicationContext
+    val repository = remember(context) { BabyKeeperRepository(context.babyKeeperDataStore) }
     NavHost(
         navController = navController,
         startDestination = BabyKeeperDestination.Home.route,
         modifier = modifier,
     ) {
         composable(BabyKeeperDestination.Home.route) {
-            HomeScreen(
+            HomeRoute(
+                repository = repository,
                 onOpenSounds = { navController.open(BabyKeeperDestination.Sounds) },
                 onOpenNightLight = { navController.open(BabyKeeperDestination.NightLight) },
                 onOpenSettings = { navController.open(BabyKeeperDestination.Settings) },

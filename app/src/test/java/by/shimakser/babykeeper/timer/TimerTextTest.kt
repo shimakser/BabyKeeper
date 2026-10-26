@@ -1,0 +1,90 @@
+package by.shimakser.babykeeper.timer
+
+import by.shimakser.babykeeper.data.BabyKeeperState
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TimerTextTest {
+    @Test
+    fun intervalLabelUsesAccusativeWithHoursAndMinutes() {
+        val cases = listOf(
+            Duration.ZERO to "через 0 минут",
+            1.minutes to "через 1 минуту",
+            2.minutes to "через 2 минуты",
+            4.minutes to "через 4 минуты",
+            5.minutes to "через 5 минут",
+            11.minutes to "через 11 минут",
+            21.minutes to "через 21 минуту",
+            22.minutes to "через 22 минуты",
+            1.hours to "через 1 час",
+            2.hours to "через 2 часа",
+            5.hours to "через 5 часов",
+            11.hours to "через 11 часов",
+            21.hours to "через 21 час",
+            22.hours to "через 22 часа",
+            2.hours + 30.minutes to "через 2 часа 30 минут",
+            1.hours + 1.minutes to "через 1 час 1 минуту",
+            101.minutes to "через 1 час 41 минуту",
+        )
+        cases.forEach { (interval, expected) ->
+            assertEquals(interval.toString(), expected, formatIntervalLabel(interval))
+        }
+    }
+
+    @Test
+    fun countdownRoundsUpToTheNextSecondAndClampsAtZero() {
+        val cases = listOf(
+            Duration.ZERO to "00:00:00",
+            (-1).seconds to "00:00:00",
+            1.milliseconds to "00:00:01",
+            1.seconds to "00:00:01",
+            1_001.milliseconds to "00:00:02",
+            3_661.seconds to "01:01:01",
+            2.hours to "02:00:00",
+            100.hours to "100:00:00",
+        )
+        cases.forEach { (remaining, expected) ->
+            assertEquals(remaining.toString(), expected, formatCountdown(remaining))
+        }
+    }
+
+    @Test
+    fun homeTimerUsesTriggerForCountdownAndIntervalForLabel() {
+        val now = 1_700_000_000_000
+        val state = BabyKeeperState(
+            interval = 2.hours,
+            triggerAtEpochMillis = now + 90.minutes.inWholeMilliseconds,
+        )
+
+        val ui = state.toHomeTimerUi(now)
+
+        assertEquals("01:30:00", ui.countdown)
+        assertEquals("через 2 часа", ui.intervalLabel)
+    }
+
+    @Test
+    fun missingTriggerShowsTheFullInterval() {
+        val ui = BabyKeeperState(interval = 2.hours + 15.minutes)
+            .toHomeTimerUi(0)
+
+        assertEquals("02:15:00", ui.countdown)
+        assertEquals("через 2 часа 15 минут", ui.intervalLabel)
+    }
+
+    @Test
+    fun expiredTriggerShowsZero() {
+        val now = 5_000L
+        val ui = BabyKeeperState(
+            interval = 3.hours,
+            triggerAtEpochMillis = now - 1.seconds.inWholeMilliseconds,
+        ).toHomeTimerUi(now)
+
+        assertEquals("00:00:00", ui.countdown)
+        assertEquals("через 3 часа", ui.intervalLabel)
+    }
+}
