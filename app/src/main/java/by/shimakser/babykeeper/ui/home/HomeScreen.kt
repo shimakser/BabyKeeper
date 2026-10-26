@@ -1,29 +1,53 @@
 package by.shimakser.babykeeper.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import by.shimakser.babykeeper.R
 import by.shimakser.babykeeper.data.BabyKeeperRepository
+import by.shimakser.babykeeper.ui.RoundIconButton
 import by.shimakser.babykeeper.ui.theme.BabyKeeperTheme
+import by.shimakser.babykeeper.ui.theme.BottleMint
+import by.shimakser.babykeeper.ui.theme.BottleOnMint
+import by.shimakser.babykeeper.ui.theme.NightBackground
+import by.shimakser.babykeeper.ui.theme.NightOnBackground
+import by.shimakser.babykeeper.ui.theme.TileGreen
 
 @Composable
 fun HomeRoute(
@@ -63,39 +87,122 @@ fun HomeScreen(
     onCloseApp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(modifier = modifier) { innerPadding ->
+    Scaffold(
+        modifier = modifier,
+        containerColor = NightBackground,
+        contentColor = NightOnBackground,
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                text = countdown,
-                style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Monospace),
-            )
-            Text(
-                text = intervalLabel,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = stringResource(R.string.screen_home),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Button(onClick = onOpenSounds, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.screen_sounds))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoundIconButton(
+                    icon = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.action_close),
+                    onClick = onCloseApp,
+                )
+                Text(
+                    text = countdown,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFeatureSettings = "tnum",
+                        fontWeight = FontWeight.Medium,
+                    ),
+                )
+                RoundIconButton(
+                    icon = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.screen_settings),
+                    onClick = onOpenSettings,
+                )
             }
-            Button(onClick = onOpenNightLight, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.screen_night_light))
-            }
-            Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.screen_settings))
-            }
-            OutlinedButton(onClick = onCloseApp, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_close))
+            BottleCard(
+                label = intervalLabel,
+                modifier = Modifier.weight(1f),
+            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HomeTile(
+                    label = stringResource(R.string.screen_sounds),
+                    icon = Icons.Filled.GraphicEq,
+                    onClick = onOpenSounds,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+                HomeTile(
+                    label = stringResource(R.string.screen_night_light),
+                    icon = Icons.Filled.DarkMode,
+                    onClick = onOpenNightLight,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun BottleCard(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(BottleMint)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(text = "🍼", fontSize = 72.sp)
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = label,
+            color = BottleOnMint,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+    }
+}
+
+@Composable
+private fun HomeTile(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(28.dp))
+            .background(TileGreen)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = NightOnBackground,
+            modifier = Modifier.size(40.dp),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleLarge,
+        )
     }
 }
 
@@ -104,8 +211,8 @@ fun HomeScreen(
 private fun HomeScreenPreview() {
     BabyKeeperTheme {
         HomeScreen(
-            countdown = "02:00:00",
-            intervalLabel = "через 2 часа",
+            countdown = "00:49:02",
+            intervalLabel = "Через 2 часа",
             onOpenSounds = {},
             onOpenNightLight = {},
             onOpenSettings = {},

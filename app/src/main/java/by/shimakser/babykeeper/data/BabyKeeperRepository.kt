@@ -47,6 +47,17 @@ class BabyKeeperRepository(
         }
     }
 
+    suspend fun setIntervalAndRestart(
+        interval: Duration,
+        nowEpochMillis: Long = System.currentTimeMillis(),
+    ) {
+        val stored = interval.coerceAtLeast(BabyKeeperDefaults.minimumInterval)
+        dataStore.edit { prefs ->
+            prefs[Keys.interval] = stored.inWholeMilliseconds
+            prefs[Keys.triggerAt] = nowEpochMillis + stored.inWholeMilliseconds
+        }
+    }
+
     suspend fun setTriggerAtEpochMillis(triggerAtEpochMillis: Long) {
         dataStore.edit { prefs ->
             prefs[Keys.triggerAt] = triggerAtEpochMillis

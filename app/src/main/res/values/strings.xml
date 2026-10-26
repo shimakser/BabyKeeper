@@ -8,4 +8,10 @@
     <string name="action_close">Закрыть</string>
     <string name="timer_countdown_loading">—:—:—</string>
     <string name="timer_interval_loading">…</string>
+    <string name="settings_interval">Интервал</string>
+    <string name="settings_hours">Часы</string>
+    <string name="settings_minutes">Минуты</string>
+    <string name="settings_save">Сохранить</string>
+    <string name="action_decrease">Меньше</string>
+    <string name="action_increase">Больше</string>
 </resources>

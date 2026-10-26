@@ -1,6 +1,7 @@
 package by.shimakser.babykeeper.timer
 
 import by.shimakser.babykeeper.data.BabyKeeperState
+import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -13,7 +14,7 @@ internal fun BabyKeeperState.toHomeTimerUi(nowEpochMillis: Long): HomeTimerUi {
     val remaining = triggerAtEpochMillis?.let { (it - nowEpochMillis).milliseconds } ?: interval
     return HomeTimerUi(
         countdown = formatCountdown(remaining),
-        intervalLabel = formatIntervalLabel(interval),
+        intervalLabel = sentenceCase(formatIntervalLabel(interval)),
     )
 }
 
@@ -36,6 +37,11 @@ internal fun formatIntervalLabel(interval: Duration): String {
     }
     return "через " + parts.joinToString(" ")
 }
+
+internal fun sentenceCase(text: String): String =
+    text.replaceFirstChar { char ->
+        if (char.isLowerCase()) char.titlecase(Locale.forLanguageTag("ru")) else char.toString()
+    }
 
 private fun russianAccusativeHours(count: Long): String {
     val word = when {

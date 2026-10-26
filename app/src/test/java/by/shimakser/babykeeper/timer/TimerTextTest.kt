@@ -64,7 +64,7 @@ class TimerTextTest {
         val ui = state.toHomeTimerUi(now)
 
         assertEquals("01:30:00", ui.countdown)
-        assertEquals("через 2 часа", ui.intervalLabel)
+        assertEquals("Через 2 часа", ui.intervalLabel)
     }
 
     @Test
@@ -73,7 +73,7 @@ class TimerTextTest {
             .toHomeTimerUi(0)
 
         assertEquals("02:15:00", ui.countdown)
-        assertEquals("через 2 часа 15 минут", ui.intervalLabel)
+        assertEquals("Через 2 часа 15 минут", ui.intervalLabel)
     }
 
     @Test
@@ -85,6 +85,6 @@ class TimerTextTest {
         ).toHomeTimerUi(now)
 
         assertEquals("00:00:00", ui.countdown)
-        assertEquals("через 3 часа", ui.intervalLabel)
+        assertEquals("Через 3 часа", ui.intervalLabel)
     }
 }
