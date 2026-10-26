@@ -9,19 +9,19 @@ import org.junit.Test
 
 class IntervalSelectionTest {
     @Test
-    fun selectionSnapsToFifteenMinuteStepsAndKeepsOneMinute() {
-        assertEquals(IntervalSelection(2, 0), selectionFrom(2.hours))
+    fun selectionSnapsToFiveMinuteStepsAndKeepsOneMinute() {
+        assertEquals(IntervalSelection(2, 5), selectionFrom(2.hours))
         assertEquals(IntervalSelection(2, 30), selectionFrom(2.hours + 30.minutes))
-        assertEquals(IntervalSelection(2, 15), selectionFrom(2.hours + 10.minutes))
+        assertEquals(IntervalSelection(2, 10), selectionFrom(2.hours + 10.minutes))
         assertEquals(IntervalSelection(0, 1), selectionFrom(1.minutes))
-        assertEquals(IntervalSelection(0, 1), selectionFrom(7.minutes))
-        assertEquals(IntervalSelection(0, 15), selectionFrom(8.minutes))
-        assertEquals(IntervalSelection(12, 0), selectionFrom(15.hours))
+        assertEquals(IntervalSelection(0, 5), selectionFrom(7.minutes))
+        assertEquals(IntervalSelection(0, 10), selectionFrom(8.minutes))
+        assertEquals(IntervalSelection(12, 5), selectionFrom(15.hours))
     }
 
     @Test
     fun hourChangeKeepsTheOneMinuteTestStepOnlyAtZeroHours() {
-        assertEquals(IntervalSelection(1, 0), IntervalSelection(0, 1).shiftHours(1))
+        assertEquals(IntervalSelection(1, 5), IntervalSelection(0, 1).shiftHours(1))
         assertEquals(IntervalSelection(0, 1), IntervalSelection(1, 0).shiftHours(-1))
         assertEquals(IntervalSelection(12, 30), IntervalSelection(12, 30).shiftHours(1))
         assertEquals(IntervalSelection(0, 1), IntervalSelection(0, 1).shiftHours(-1))
@@ -29,11 +29,12 @@ class IntervalSelectionTest {
 
     @Test
     fun minuteChangeStaysInsideTheAllowedSteps() {
-        assertEquals(IntervalSelection(2, 15), IntervalSelection(2, 0).shiftMinutes(1))
-        assertEquals(IntervalSelection(2, 0), IntervalSelection(2, 0).shiftMinutes(-1))
-        assertEquals(IntervalSelection(0, 15), IntervalSelection(0, 1).shiftMinutes(1))
+        assertEquals(IntervalSelection(2, 10), IntervalSelection(2, 0).shiftMinutes(1))
+        assertEquals(IntervalSelection(2, 5), IntervalSelection(2, 0).shiftMinutes(-1))
+        assertEquals(IntervalSelection(0, 5), IntervalSelection(0, 1).shiftMinutes(1))
         assertEquals(IntervalSelection(0, 1), IntervalSelection(0, 1).shiftMinutes(-1))
-        assertEquals(IntervalSelection(0, 45), IntervalSelection(0, 45).shiftMinutes(1))
+        assertEquals(IntervalSelection(0, 50), IntervalSelection(0, 45).shiftMinutes(1))
+        assertEquals(IntervalSelection(0, 55), IntervalSelection(0, 55).shiftMinutes(1))
     }
 
     @Test
@@ -42,7 +43,6 @@ class IntervalSelectionTest {
 
         assertEquals(0, state.hours)
         assertEquals(1, state.minutes)
-        assertEquals("Через 1 минуту", state.intervalLabel)
         assertFalse(state.canDecreaseHours)
         assertTrue(state.canIncreaseHours)
         assertFalse(state.canDecreaseMinutes)

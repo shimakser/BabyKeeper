@@ -3,6 +3,7 @@ package by.shimakser.babykeeper.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -33,10 +34,29 @@ class BabyKeeperRepository(
 
     suspend fun ensureTimerStarted(nowEpochMillis: Long = System.currentTimeMillis()) {
         dataStore.edit { prefs ->
+            if (prefs[Keys.timerEnabled] == false) {
+                prefs.remove(Keys.triggerAt)
+                return@edit
+            }
             if (prefs[Keys.triggerAt] == null) {
                 val interval = storedInterval(prefs[Keys.interval])
                 prefs[Keys.triggerAt] = nowEpochMillis + interval.inWholeMilliseconds
             }
+        }
+    }
+
+    suspend fun startTimer(nowEpochMillis: Long = System.currentTimeMillis()) {
+        dataStore.edit { prefs ->
+            val interval = storedInterval(prefs[Keys.interval])
+            prefs[Keys.timerEnabled] = true
+            prefs[Keys.triggerAt] = nowEpochMillis + interval.inWholeMilliseconds
+        }
+    }
+
+    suspend fun stopTimer() {
+        dataStore.edit { prefs ->
+            prefs[Keys.timerEnabled] = false
+            prefs.remove(Keys.triggerAt)
         }
     }
 
@@ -54,7 +74,11 @@ class BabyKeeperRepository(
         val stored = interval.coerceAtLeast(BabyKeeperDefaults.minimumInterval)
         dataStore.edit { prefs ->
             prefs[Keys.interval] = stored.inWholeMilliseconds
-            prefs[Keys.triggerAt] = nowEpochMillis + stored.inWholeMilliseconds
+            if (prefs[Keys.timerEnabled] == false) {
+                prefs.remove(Keys.triggerAt)
+            } else {
+                prefs[Keys.triggerAt] = nowEpochMillis + stored.inWholeMilliseconds
+            }
         }
     }
 
@@ -95,6 +119,7 @@ class BabyKeeperRepository(
 
 private object Keys {
     val interval = longPreferencesKey("interval_millis")
+    val timerEnabled = booleanPreferencesKey("timer_enabled")
     val triggerAt = longPreferencesKey("trigger_at_epoch_millis")
     val sound = stringPreferencesKey("sound")
     val volume = floatPreferencesKey("volume")
@@ -104,6 +129,7 @@ private object Keys {
 
 private fun Preferences.toBabyKeeperState(): BabyKeeperState = babyKeeperStateFromStored(
     intervalMillis = this[Keys.interval],
+    timerEnabled = this[Keys.timerEnabled],
     triggerAtEpochMillis = this[Keys.triggerAt],
     soundName = this[Keys.sound],
     volume = this[Keys.volume],

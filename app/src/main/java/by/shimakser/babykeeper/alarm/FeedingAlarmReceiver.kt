@@ -12,8 +12,18 @@ class FeedingAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_FIRE -> {
-                val triggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT, System.currentTimeMillis())
-                FeedingAlarmRinger.start(context, triggerAt)
+                val pending = goAsync()
+                alarmScope.launch {
+                    try {
+                        val triggerAt = BabyKeeperRepository(context.applicationContext.babyKeeperDataStore)
+                            .state
+                            .first()
+                            .triggerAtEpochMillis
+                        syncFeedingAlarm(context, triggerAt)
+                    } finally {
+                        pending.finish()
+                    }
+                }
             }
             ACTION_ACKNOWLEDGE -> {
                 val pending = goAsync()

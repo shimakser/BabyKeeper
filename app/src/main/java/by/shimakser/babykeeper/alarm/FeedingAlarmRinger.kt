@@ -17,6 +17,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import by.shimakser.babykeeper.R
+import by.shimakser.babykeeper.locale.withAppLanguage
 
 private const val CHANNEL_ID = "feeding_alarm"
 private const val NOTIFICATION_ID = 42
@@ -140,14 +141,15 @@ internal object FeedingAlarmRinger {
     }
 
     private fun notify(context: Context) {
+        val localized = context.withAppLanguage()
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                context.getString(R.string.alarm_channel_name),
+                localized.getString(R.string.alarm_channel_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = context.getString(R.string.alarm_title)
+                description = localized.getString(R.string.alarm_title)
                 setSound(null, null)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
@@ -167,8 +169,8 @@ internal object FeedingAlarmRinger {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(context.getString(R.string.alarm_title))
-            .setContentText(context.getString(R.string.alarm_confirm))
+            .setContentTitle(localized.getString(R.string.alarm_title))
+            .setContentText(localized.getString(R.string.alarm_confirm))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -176,7 +178,7 @@ internal object FeedingAlarmRinger {
             .setAutoCancel(false)
             .setContentIntent(open)
             .setFullScreenIntent(open, true)
-            .addAction(0, context.getString(R.string.alarm_confirm), dismiss)
+            .addAction(0, localized.getString(R.string.alarm_confirm), dismiss)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
     }

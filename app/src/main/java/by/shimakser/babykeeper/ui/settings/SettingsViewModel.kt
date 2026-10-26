@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,6 +28,14 @@ internal class SettingsViewModel(
         initialValue = selection.value.toEditorState(ready = false),
     )
 
+    internal val timerRunning: StateFlow<Boolean?> = repository.state
+        .map { state -> state.timerEnabled }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     init {
         viewModelScope.launch {
             selection.value = selectionFrom(repository.state.first().interval)
@@ -41,6 +50,16 @@ internal class SettingsViewModel(
     fun decreaseMinutes() = updateSelection { it.shiftMinutes(-1) }
 
     fun increaseMinutes() = updateSelection { it.shiftMinutes(1) }
+
+    fun setTimerRunning(running: Boolean) {
+        viewModelScope.launch {
+            if (running) {
+                repository.startTimer()
+            } else {
+                repository.stopTimer()
+            }
+        }
+    }
 
     fun save(onSaved: () -> Unit) {
         if (!ready.value || saving) return

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -42,12 +43,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import by.shimakser.babykeeper.R
 import by.shimakser.babykeeper.data.BabyKeeperRepository
 import by.shimakser.babykeeper.ui.RoundIconButton
+import by.shimakser.babykeeper.ui.intervalTitle
 import by.shimakser.babykeeper.ui.theme.BabyKeeperTheme
 import by.shimakser.babykeeper.ui.theme.BottleMint
 import by.shimakser.babykeeper.ui.theme.BottleOnMint
 import by.shimakser.babykeeper.ui.theme.NightBackground
 import by.shimakser.babykeeper.ui.theme.NightOnBackground
 import by.shimakser.babykeeper.ui.theme.TileGreen
+import kotlin.time.Duration.Companion.hours
 
 @Composable
 fun HomeRoute(
@@ -66,9 +69,18 @@ fun HomeRoute(
         },
     )
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val loadingLabel = stringResource(R.string.timer_interval_loading)
+    val stoppedLabel = stringResource(R.string.timer_stopped)
+    val formattedLabel = intervalTitle(ui?.interval ?: 2.hours)
+    val running = ui?.running == true
     HomeScreen(
-        countdown = ui?.countdown ?: stringResource(R.string.timer_countdown_loading),
-        intervalLabel = ui?.intervalLabel ?: stringResource(R.string.timer_interval_loading),
+        countdown = when {
+            ui == null -> stringResource(R.string.timer_countdown_loading)
+            running -> ui?.countdown.orEmpty()
+            else -> stoppedLabel
+        },
+        intervalLabel = if (ui == null) loadingLabel else formattedLabel,
+        timerRunning = running,
         onOpenSounds = onOpenSounds,
         onOpenNightLight = onOpenNightLight,
         onOpenSettings = onOpenSettings,
@@ -81,6 +93,7 @@ fun HomeRoute(
 fun HomeScreen(
     countdown: String,
     intervalLabel: String,
+    timerRunning: Boolean,
     onOpenSounds: () -> Unit,
     onOpenNightLight: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -109,7 +122,14 @@ fun HomeScreen(
                     text = countdown,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineLarge.copy(
+                    maxLines = 1,
+                    style = (
+                        if (!timerRunning && countdown != stringResource(R.string.timer_countdown_loading)) {
+                            MaterialTheme.typography.headlineSmall
+                        } else {
+                            MaterialTheme.typography.headlineLarge
+                        }
+                        ).copy(
                         fontFeatureSettings = "tnum",
                         fontWeight = FontWeight.Medium,
                     ),
@@ -122,6 +142,7 @@ fun HomeScreen(
             }
             BottleCard(
                 label = intervalLabel,
+                running = timerRunning,
                 modifier = Modifier.weight(1f),
             )
             Row(
@@ -154,6 +175,7 @@ fun HomeScreen(
 @Composable
 private fun BottleCard(
     label: String,
+    running: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -165,10 +187,15 @@ private fun BottleCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(text = "🍼", fontSize = 72.sp)
+        Text(
+            text = "🍼",
+            modifier = Modifier.alpha(if (running) 1f else 0.45f),
+            fontSize = 72.sp,
+        )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = label,
+            modifier = Modifier.alpha(if (running) 1f else 0.45f),
             color = BottleOnMint,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineSmall,
@@ -213,6 +240,7 @@ private fun HomeScreenPreview() {
         HomeScreen(
             countdown = "00:49:02",
             intervalLabel = "Через 2 часа",
+            timerRunning = true,
             onOpenSounds = {},
             onOpenNightLight = {},
             onOpenSettings = {},

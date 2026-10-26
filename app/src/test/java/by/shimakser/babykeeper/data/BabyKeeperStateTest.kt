@@ -4,7 +4,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BabyKeeperStateTest {
@@ -12,6 +14,7 @@ class BabyKeeperStateTest {
     fun missingValuesUseDefaults() {
         val state = babyKeeperStateFromStored(
             intervalMillis = null,
+            timerEnabled = null,
             triggerAtEpochMillis = null,
             soundName = null,
             volume = null,
@@ -20,6 +23,7 @@ class BabyKeeperStateTest {
         )
 
         assertEquals(BabyKeeperDefaults.interval, state.interval)
+        assertTrue(state.timerEnabled)
         assertNull(state.triggerAtEpochMillis)
         assertNull(state.sound)
         assertEquals(BabyKeeperDefaults.volume, state.volume)
@@ -32,6 +36,7 @@ class BabyKeeperStateTest {
         val triggerAt = 1_700_000_000_000
         val state = babyKeeperStateFromStored(
             intervalMillis = (2.hours + 30.minutes).inWholeMilliseconds,
+            timerEnabled = false,
             triggerAtEpochMillis = triggerAt,
             soundName = AmbientSound.RAIN.name,
             volume = 0.25f,
@@ -40,6 +45,7 @@ class BabyKeeperStateTest {
         )
 
         assertEquals(2.hours + 30.minutes, state.interval)
+        assertFalse(state.timerEnabled)
         assertEquals(triggerAt, state.triggerAtEpochMillis)
         assertEquals(AmbientSound.RAIN, state.sound)
         assertEquals(0.25f, state.volume)
@@ -51,6 +57,7 @@ class BabyKeeperStateTest {
     fun corruptValuesFallBackToSafeDefaults() {
         val state = babyKeeperStateFromStored(
             intervalMillis = 10.seconds.inWholeMilliseconds,
+            timerEnabled = null,
             triggerAtEpochMillis = null,
             soundName = "thunder",
             volume = Float.NaN,

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BabyKeeper</string>
+    <string name="screen_home">Home</string>
+    <string name="screen_sounds">Sounds</string>
+    <string name="screen_night_light">Night light</string>
+    <string name="screen_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="timer_countdown_loading">—:—:—</string>
+    <string name="timer_interval_loading">…</string>
+    <string name="timer_stopped">Off</string>
+    <string name="timer_stop">Stop</string>
+    <string name="timer_start">Start</string>
+    <string name="settings_interval">Interval</string>
+    <string name="settings_hours">Hours</string>
+    <string name="settings_minutes">Minutes</string>
+    <string name="settings_save">Save</string>
+    <string name="action_decrease">Decrease</string>
+    <string name="action_increase">Increase</string>
+    <string name="alarm_title">Time to feed</string>
+    <string name="alarm_confirm">Yes</string>
+    <string name="alarm_channel_name">Feeding</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Same as device</string>
+    <string name="settings_language_russian">Русский</string>
+    <string name="settings_language_english">English</string>
+</resources>

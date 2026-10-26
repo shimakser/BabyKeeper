@@ -1,7 +1,5 @@
 package by.shimakser.babykeeper.ui.settings
 
-import by.shimakser.babykeeper.timer.formatIntervalLabel
-import by.shimakser.babykeeper.timer.sentenceCase
 import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -17,7 +15,6 @@ internal data class IntervalSelection(
 internal data class SettingsEditorState(
     val hours: Int,
     val minutes: Int,
-    val intervalLabel: String,
     val canDecreaseHours: Boolean,
     val canIncreaseHours: Boolean,
     val canDecreaseMinutes: Boolean,
@@ -64,7 +61,6 @@ internal fun IntervalSelection.toEditorState(ready: Boolean): SettingsEditorStat
     return SettingsEditorState(
         hours = hours,
         minutes = minutes,
-        intervalLabel = sentenceCase(formatIntervalLabel(toDuration())),
         canDecreaseHours = hours > 0,
         canIncreaseHours = hours < MAX_INTERVAL_HOURS,
         canDecreaseMinutes = minutes != steps.first(),

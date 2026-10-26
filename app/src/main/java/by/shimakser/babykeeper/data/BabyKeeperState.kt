@@ -27,6 +27,7 @@ object BabyKeeperDefaults {
 
 data class BabyKeeperState(
     val interval: Duration = BabyKeeperDefaults.interval,
+    val timerEnabled: Boolean = true,
     val triggerAtEpochMillis: Long? = null,
     val sound: AmbientSound? = null,
     val volume: Float = BabyKeeperDefaults.volume,
@@ -36,6 +37,7 @@ data class BabyKeeperState(
 
 internal fun babyKeeperStateFromStored(
     intervalMillis: Long?,
+    timerEnabled: Boolean?,
     triggerAtEpochMillis: Long?,
     soundName: String?,
     volume: Float?,
@@ -43,6 +45,7 @@ internal fun babyKeeperStateFromStored(
     nightBrightness: Float?,
 ): BabyKeeperState = BabyKeeperState(
     interval = storedInterval(intervalMillis),
+    timerEnabled = timerEnabled ?: true,
     triggerAtEpochMillis = triggerAtEpochMillis,
     sound = AmbientSound.fromStored(soundName),
     volume = sanitizeFraction(volume, BabyKeeperDefaults.volume),

@@ -34,6 +34,10 @@ class HomeViewModel(
     }
 
     private fun ticker(state: BabyKeeperState) = flow {
+        if (!state.timerEnabled) {
+            emit(state.toHomeTimerUi(System.currentTimeMillis()))
+            return@flow
+        }
         while (true) {
             val now = System.currentTimeMillis()
             emit(state.toHomeTimerUi(now))

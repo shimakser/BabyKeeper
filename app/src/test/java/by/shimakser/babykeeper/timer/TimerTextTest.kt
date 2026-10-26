@@ -7,6 +7,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TimerTextTest {
@@ -32,7 +34,23 @@ class TimerTextTest {
             101.minutes to "через 1 час 41 минуту",
         )
         cases.forEach { (interval, expected) ->
-            assertEquals(interval.toString(), expected, formatIntervalLabel(interval))
+            assertEquals(interval.toString(), expected, formatIntervalLabel(interval, IntervalLanguage.Russian))
+        }
+    }
+
+    @Test
+    fun englishIntervalLabelUsesSingularOnlyForOne() {
+        val cases = listOf(
+            Duration.ZERO to "in 0 minutes",
+            1.minutes to "in 1 minute",
+            2.minutes to "in 2 minutes",
+            1.hours to "in 1 hour",
+            2.hours to "in 2 hours",
+            2.hours + 30.minutes to "in 2 hours 30 minutes",
+            1.hours + 1.minutes to "in 1 hour 1 minute",
+        )
+        cases.forEach { (interval, expected) ->
+            assertEquals(interval.toString(), expected, formatIntervalLabel(interval, IntervalLanguage.English))
         }
     }
 
@@ -64,7 +82,8 @@ class TimerTextTest {
         val ui = state.toHomeTimerUi(now)
 
         assertEquals("01:30:00", ui.countdown)
-        assertEquals("Через 2 часа", ui.intervalLabel)
+        assertEquals(2.hours, ui.interval)
+        assertTrue(ui.running)
     }
 
     @Test
@@ -73,7 +92,7 @@ class TimerTextTest {
             .toHomeTimerUi(0)
 
         assertEquals("02:15:00", ui.countdown)
-        assertEquals("Через 2 часа 15 минут", ui.intervalLabel)
+        assertEquals(2.hours + 15.minutes, ui.interval)
     }
 
     @Test
@@ -85,6 +104,17 @@ class TimerTextTest {
         ).toHomeTimerUi(now)
 
         assertEquals("00:00:00", ui.countdown)
-        assertEquals("Через 3 часа", ui.intervalLabel)
+        assertEquals(3.hours, ui.interval)
+    }
+
+    @Test
+    fun stoppedTimerDoesNotCount() {
+        val ui = BabyKeeperState(
+            interval = 2.hours,
+            timerEnabled = false,
+            triggerAtEpochMillis = 50_000,
+        ).toHomeTimerUi(0)
+
+        assertFalse(ui.running)
     }
 }

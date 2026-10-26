@@ -8,6 +8,9 @@
     <string name="action_close">Закрыть</string>
     <string name="timer_countdown_loading">—:—:—</string>
     <string name="timer_interval_loading">…</string>
+    <string name="timer_stopped">Выключен</string>
+    <string name="timer_stop">Остановить</string>
+    <string name="timer_start">Запустить</string>
     <string name="settings_interval">Интервал</string>
     <string name="settings_hours">Часы</string>
     <string name="settings_minutes">Минуты</string>
@@ -17,4 +20,8 @@
     <string name="alarm_title">Пора покормить</string>
     <string name="alarm_confirm">Да</string>
     <string name="alarm_channel_name">Кормление</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_system">Как в телефоне</string>
+    <string name="settings_language_russian">Русский</string>
+    <string name="settings_language_english">English</string>
 </resources>
