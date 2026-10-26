@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">BabyKeeper</string>
+    <string name="screen_home">Главная</string>
+    <string name="screen_sounds">Звуки</string>
+    <string name="screen_night_light">Ночник</string>
+    <string name="screen_settings">Настройки</string>
+    <string name="action_back">Назад</string>
+    <string name="action_close">Закрыть</string>
 </resources>
