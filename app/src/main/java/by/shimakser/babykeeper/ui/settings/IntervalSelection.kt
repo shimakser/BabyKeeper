@@ -1,11 +1,11 @@
 package by.shimakser.babykeeper.ui.settings
 
+import by.shimakser.babykeeper.timer.formatIntervalLabel
+import by.shimakser.babykeeper.timer.sentenceCase
 import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import by.shimakser.babykeeper.timer.formatIntervalLabel
-import by.shimakser.babykeeper.timer.sentenceCase
 
 internal const val MAX_INTERVAL_HOURS = 12
 
@@ -26,7 +26,11 @@ internal data class SettingsEditorState(
 )
 
 internal fun minuteSteps(hours: Int): List<Int> =
-    if (hours == 0) listOf(1, 15, 30, 45) else listOf(0, 15, 30, 45)
+    if (hours == 0) {
+        listOf(1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
+    } else {
+        listOf(5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
+    }
 
 internal fun selectionFrom(interval: Duration): IntervalSelection {
     val wholeHours = interval.inWholeHours

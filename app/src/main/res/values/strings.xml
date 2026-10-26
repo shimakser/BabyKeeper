@@ -14,4 +14,7 @@
     <string name="settings_save">Сохранить</string>
     <string name="action_decrease">Меньше</string>
     <string name="action_increase">Больше</string>
+    <string name="alarm_title">Пора покормить</string>
+    <string name="alarm_confirm">Да</string>
+    <string name="alarm_channel_name">Кормление</string>
 </resources>
