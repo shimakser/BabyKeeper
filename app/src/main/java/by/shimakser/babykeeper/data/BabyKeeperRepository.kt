@@ -122,6 +122,68 @@ class BabyKeeperRepository(
             prefs[Keys.nightBrightness] = storedNightBrightness(brightness)
         }
     }
+
+    val events: Flow<List<CareEvent>> = dataStore.data
+        .catch { error ->
+            if (error is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw error
+            }
+        }
+        .map { preferences -> decodeCareEvents(preferences[Keys.careEvents]) }
+
+    suspend fun markFed(nowEpochMillis: Long = System.currentTimeMillis()) {
+        updateEvents(nowEpochMillis) { events, now ->
+            applyFed(events, now, nextEventId(events, now))
+        }
+    }
+
+    suspend fun markAsleep(nowEpochMillis: Long = System.currentTimeMillis()) {
+        updateEvents(nowEpochMillis) { events, now ->
+            applyAsleep(events, now, nextEventId(events, now))
+        }
+    }
+
+    suspend fun markAwake(nowEpochMillis: Long = System.currentTimeMillis()) {
+        updateEvents(nowEpochMillis) { events, now ->
+            applyAwake(events, now)
+        }
+    }
+
+    suspend fun saveFeeding(id: Long?, atEpochMillis: Long, nowEpochMillis: Long = System.currentTimeMillis()) {
+        updateEvents(nowEpochMillis) { events, now ->
+            applyFeedingEdit(events, id, atEpochMillis, nextEventId(events, now))
+        }
+    }
+
+    suspend fun saveSleep(
+        id: Long?,
+        startEpochMillis: Long,
+        endEpochMillis: Long?,
+        nowEpochMillis: Long = System.currentTimeMillis(),
+    ) {
+        updateEvents(nowEpochMillis) { events, now ->
+            applySleepEdit(events, id, startEpochMillis, endEpochMillis, nextEventId(events, now))
+        }
+    }
+
+    suspend fun deleteEvent(id: Long) {
+        dataStore.edit { prefs ->
+            val events = decodeCareEvents(prefs[Keys.careEvents])
+            prefs[Keys.careEvents] = encodeCareEvents(withoutEvent(events, id))
+        }
+    }
+
+    private suspend fun updateEvents(
+        nowEpochMillis: Long,
+        transform: (List<CareEvent>, Long) -> List<CareEvent>,
+    ) {
+        dataStore.edit { prefs ->
+            val events = decodeCareEvents(prefs[Keys.careEvents])
+            prefs[Keys.careEvents] = encodeCareEvents(transform(events, nowEpochMillis))
+        }
+    }
 }
 
 private object Keys {
@@ -132,6 +194,7 @@ private object Keys {
     val volume = floatPreferencesKey("volume")
     val nightColor = intPreferencesKey("night_color_argb")
     val nightBrightness = floatPreferencesKey("night_brightness")
+    val careEvents = stringPreferencesKey("care_events")
 }
 
 private fun Preferences.toBabyKeeperState(): BabyKeeperState = babyKeeperStateFromStored(

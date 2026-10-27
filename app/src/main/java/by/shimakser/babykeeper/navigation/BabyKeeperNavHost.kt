@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import by.shimakser.babykeeper.data.BabyKeeperRepository
 import by.shimakser.babykeeper.data.babyKeeperDataStore
+import by.shimakser.babykeeper.ui.calendar.CalendarRoute
 import by.shimakser.babykeeper.ui.home.HomeRoute
 import by.shimakser.babykeeper.ui.nightlight.NightLightRoute
 import by.shimakser.babykeeper.ui.settings.SettingsRoute
@@ -33,6 +34,7 @@ fun BabyKeeperNavHost(
                 repository = repository,
                 onOpenSounds = { navController.open(BabyKeeperDestination.Sounds) },
                 onOpenNightLight = { navController.open(BabyKeeperDestination.NightLight) },
+                onOpenCalendar = { navController.open(BabyKeeperDestination.Calendar) },
                 onOpenSettings = { navController.open(BabyKeeperDestination.Settings) },
                 onCloseApp = onCloseApp,
             )
@@ -45,6 +47,12 @@ fun BabyKeeperNavHost(
         }
         composable(BabyKeeperDestination.NightLight.route) {
             NightLightRoute(
+                repository = repository,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(BabyKeeperDestination.Calendar.route) {
+            CalendarRoute(
                 repository = repository,
                 onBack = { navController.popBackStack() },
             )

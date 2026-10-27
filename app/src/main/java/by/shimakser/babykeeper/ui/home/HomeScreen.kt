@@ -3,6 +3,7 @@ package by.shimakser.babykeeper.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GraphicEq
@@ -52,11 +55,14 @@ import by.shimakser.babykeeper.ui.theme.NightOnBackground
 import by.shimakser.babykeeper.ui.theme.TileGreen
 import kotlin.time.Duration.Companion.hours
 
+private val CalendarButtonHeight = 76.dp
+
 @Composable
 fun HomeRoute(
     repository: BabyKeeperRepository,
     onOpenSounds: () -> Unit,
     onOpenNightLight: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenSettings: () -> Unit,
     onCloseApp: () -> Unit,
     modifier: Modifier = Modifier,
@@ -83,6 +89,7 @@ fun HomeRoute(
         timerRunning = running,
         onOpenSounds = onOpenSounds,
         onOpenNightLight = onOpenNightLight,
+        onOpenCalendar = onOpenCalendar,
         onOpenSettings = onOpenSettings,
         onCloseApp = onCloseApp,
         modifier = modifier,
@@ -96,6 +103,7 @@ fun HomeScreen(
     timerRunning: Boolean,
     onOpenSounds: () -> Unit,
     onOpenNightLight: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenSettings: () -> Unit,
     onCloseApp: () -> Unit,
     modifier: Modifier = Modifier,
@@ -140,33 +148,46 @@ fun HomeScreen(
                     onClick = onOpenSettings,
                 )
             }
-            BottleCard(
-                label = intervalLabel,
-                running = timerRunning,
-                modifier = Modifier.weight(1f),
-            )
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                HomeTile(
-                    label = stringResource(R.string.screen_sounds),
-                    icon = Icons.Filled.GraphicEq,
-                    onClick = onOpenSounds,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
-                HomeTile(
-                    label = stringResource(R.string.screen_night_light),
-                    icon = Icons.Filled.DarkMode,
-                    onClick = onOpenNightLight,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
+            BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                val gap = 16.dp
+                val flexible = (maxHeight - gap * 2 - CalendarButtonHeight).coerceAtLeast(0.dp)
+                val unit = flexible / 2.15f
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    BottleCard(
+                        label = intervalLabel,
+                        running = timerRunning,
+                        modifier = Modifier
+                            .height(unit * 1.15f)
+                            .fillMaxWidth(),
+                    )
+                    CalendarButton(
+                        onClick = onOpenCalendar,
+                        modifier = Modifier.height(CalendarButtonHeight + unit * 0.2f),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .height(unit * 0.8f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        HomeTile(
+                            label = stringResource(R.string.screen_sounds),
+                            icon = Icons.Filled.GraphicEq,
+                            onClick = onOpenSounds,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                        HomeTile(
+                            label = stringResource(R.string.screen_night_light),
+                            icon = Icons.Filled.DarkMode,
+                            onClick = onOpenNightLight,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -199,6 +220,36 @@ private fun BottleCard(
             color = BottleOnMint,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineSmall,
+        )
+    }
+}
+
+@Composable
+private fun CalendarButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(28.dp))
+            .background(TileGreen)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.CalendarMonth,
+            contentDescription = null,
+            tint = NightOnBackground,
+            modifier = Modifier.size(28.dp),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = stringResource(R.string.screen_calendar),
+            style = MaterialTheme.typography.titleLarge,
         )
     }
 }
@@ -243,6 +294,7 @@ private fun HomeScreenPreview() {
             timerRunning = true,
             onOpenSounds = {},
             onOpenNightLight = {},
+            onOpenCalendar = {},
             onOpenSettings = {},
             onCloseApp = {},
         )
