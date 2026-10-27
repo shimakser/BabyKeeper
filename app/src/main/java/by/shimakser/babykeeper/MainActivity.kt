@@ -13,11 +13,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import by.shimakser.babykeeper.alarm.ensureExactAlarmAccess
 import by.shimakser.babykeeper.alarm.ensureFullScreenIntentAccess
+import by.shimakser.babykeeper.data.BabyKeeperRepository
+import by.shimakser.babykeeper.data.babyKeeperDataStore
 import by.shimakser.babykeeper.navigation.BabyKeeperNavHost
+import by.shimakser.babykeeper.sound.AmbientSoundService
 import by.shimakser.babykeeper.ui.theme.BabyKeeperTheme
 import by.shimakser.babykeeper.ui.theme.NightBackground
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private val notificationPermission = registerForActivityResult(
@@ -39,6 +45,16 @@ class MainActivity : AppCompatActivity() {
                     onCloseApp = { moveTaskToBack(true) },
                     modifier = Modifier.fillMaxSize(),
                 )
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch {
+            val sound = BabyKeeperRepository(applicationContext.babyKeeperDataStore).state.first().sound
+            if (sound != null) {
+                AmbientSoundService.start(this@MainActivity)
             }
         }
     }

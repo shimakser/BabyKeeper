@@ -13,7 +13,7 @@ import by.shimakser.babykeeper.data.babyKeeperDataStore
 import by.shimakser.babykeeper.ui.home.HomeRoute
 import by.shimakser.babykeeper.ui.nightlight.NightLightRoute
 import by.shimakser.babykeeper.ui.settings.SettingsRoute
-import by.shimakser.babykeeper.ui.sounds.SoundsScreen
+import by.shimakser.babykeeper.ui.sounds.SoundsRoute
 
 @Composable
 fun BabyKeeperNavHost(
@@ -38,7 +38,10 @@ fun BabyKeeperNavHost(
             )
         }
         composable(BabyKeeperDestination.Sounds.route) {
-            SoundsScreen(onBack = { navController.popBackStack() })
+            SoundsRoute(
+                repository = repository,
+                onBack = { navController.popBackStack() },
+            )
         }
         composable(BabyKeeperDestination.NightLight.route) {
             NightLightRoute(

@@ -3,6 +3,10 @@
     <string name="app_name">BabyKeeper</string>
     <string name="screen_home">Home</string>
     <string name="screen_sounds">Sounds</string>
+    <string name="sound_rain">Rain</string>
+    <string name="sound_white_noise">White noise</string>
+    <string name="sound_volume">Volume</string>
+    <string name="sound_channel_name">Sounds</string>
     <string name="screen_night_light">Night light</string>
     <string name="night_light_brightness">Brightness</string>
     <string name="night_light_start">Start</string>

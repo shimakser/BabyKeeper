@@ -2,6 +2,10 @@
     <string name="app_name">BabyKeeper</string>
     <string name="screen_home">Главная</string>
     <string name="screen_sounds">Звуки</string>
+    <string name="sound_rain">Дождь</string>
+    <string name="sound_white_noise">Белый шум</string>
+    <string name="sound_volume">Громкость</string>
+    <string name="sound_channel_name">Звуки</string>
     <string name="screen_night_light">Ночник</string>
     <string name="night_light_brightness">Яркость</string>
     <string name="night_light_start">Старт</string>

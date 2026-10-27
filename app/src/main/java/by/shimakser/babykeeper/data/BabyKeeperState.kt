@@ -7,7 +7,6 @@ import kotlin.time.Duration.Companion.minutes
 
 enum class AmbientSound {
     RAIN,
-    DROPS,
     WHITE_NOISE,
     ;
 
