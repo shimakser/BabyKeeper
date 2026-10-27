@@ -2,6 +2,8 @@ package by.shimakser.babykeeper.ui.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -135,7 +138,12 @@ internal fun CalendarScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val week = remember(today, firstDayOfWeek) { weekContaining(today, firstDayOfWeek) }
+    var focus by remember { mutableStateOf(today) }
+    val centerPage = remember { Int.MAX_VALUE / 2 }
+    val pagerState = key(mode) {
+        rememberPagerState(initialPage = centerPage, pageCount = { Int.MAX_VALUE })
+    }
+    val visibleDay = shiftPeriod(focus, mode, pagerState.currentPage - centerPage)
     Scaffold(
         modifier = modifier,
         containerColor = NightBackground,
@@ -161,25 +169,32 @@ internal fun CalendarScreen(
             }
             ModeSwitch(
                 mode = mode,
-                onMode = onMode,
+                onMode = { next ->
+                    if (next == mode) return@ModeSwitch
+                    focus = shiftPeriod(focus, mode, pagerState.currentPage - centerPage)
+                    onMode(next)
+                },
                 modifier = Modifier.padding(top = 16.dp),
             )
             Text(
-                text = periodTitle(mode, today, firstDayOfWeek, locale),
+                text = periodTitle(mode, visibleDay, firstDayOfWeek, locale),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp, bottom = 8.dp),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
             )
-            Box(
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-            ) {
+                beyondViewportPageCount = 1,
+            ) { page ->
+                val day = shiftPeriod(focus, mode, page - centerPage)
                 when (mode) {
                     CalendarMode.DAY -> TimeGrid(
-                        days = listOf(today),
+                        days = listOf(day),
                         today = today,
                         minutesOfDay = minutesOfDay,
                         slices = slices,
@@ -188,7 +203,7 @@ internal fun CalendarScreen(
                         onCreate = onCreate,
                     )
                     CalendarMode.WEEK -> TimeGrid(
-                        days = week,
+                        days = weekContaining(day, firstDayOfWeek),
                         today = today,
                         minutesOfDay = minutesOfDay,
                         slices = slices,
@@ -197,6 +212,7 @@ internal fun CalendarScreen(
                         onCreate = onCreate,
                     )
                     CalendarMode.MONTH -> MonthGrid(
+                        month = day,
                         today = today,
                         firstDayOfWeek = firstDayOfWeek,
                         slices = slices,

@@ -31,6 +31,21 @@ class CalendarPeriodTest {
     }
 
     @Test
+    fun shiftMonthsClampsTheDayWhenTheNextMonthIsShorter() {
+        assertEquals(CivilDay(2026, 2, 28), shiftMonths(CivilDay(2026, 1, 31), 1))
+        assertEquals(CivilDay(2026, 2, 28), shiftMonths(CivilDay(2026, 3, 31), -1))
+        assertEquals(CivilDay(2026, 11, 27), shiftMonths(CivilDay(2026, 10, 27), 1))
+    }
+
+    @Test
+    fun shiftPeriodStepsByDayWeekOrMonth() {
+        val day = CivilDay(2026, 10, 27)
+        assertEquals(CivilDay(2026, 10, 28), shiftPeriod(day, CalendarMode.DAY, 1))
+        assertEquals(CivilDay(2026, 11, 3), shiftPeriod(day, CalendarMode.WEEK, 1))
+        assertEquals(CivilDay(2026, 9, 27), shiftPeriod(day, CalendarMode.MONTH, -1))
+    }
+
+    @Test
     fun shiftDaysCrossesMonthLengths() {
         assertEquals(CivilDay(2026, 2, 1), shiftDays(CivilDay(2026, 1, 31), 1))
         assertEquals(CivilDay(2026, 2, 28), shiftDays(CivilDay(2026, 3, 1), -1))

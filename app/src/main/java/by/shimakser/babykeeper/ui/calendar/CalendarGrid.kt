@@ -2,8 +2,8 @@ package by.shimakser.babykeeper.ui.calendar
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -35,9 +35,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import by.shimakser.babykeeper.data.CareKind
 import by.shimakser.babykeeper.ui.theme.BottleMint
 import by.shimakser.babykeeper.ui.theme.BottleOnMint
@@ -50,6 +53,8 @@ private val HourGutter = 44.dp
 private val GridLine = NightOnBackground.copy(alpha = 0.14f)
 private val HalfHourLine = NightOnBackground.copy(alpha = 0.07f)
 private val TodayWash = BottleMint.copy(alpha = 0.08f)
+private val MonthNumberSize = 16.dp
+private val MonthChipRow = 14.dp
 
 @Composable
 internal fun TimeGrid(
@@ -119,6 +124,7 @@ internal fun TimeGrid(
 
 @Composable
 internal fun MonthGrid(
+    month: CivilDay,
     today: CivilDay,
     firstDayOfWeek: Int,
     slices: List<EventSlice>,
@@ -127,7 +133,7 @@ internal fun MonthGrid(
     onCreate: (CivilDay, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cells = monthCells(today, firstDayOfWeek)
+    val cells = monthCells(month, firstDayOfWeek)
     val weeks = cells.chunked(7)
     val labels = weekdayLabels(firstDayOfWeek, locale)
     Column(modifier = modifier.fillMaxSize()) {
@@ -151,7 +157,7 @@ internal fun MonthGrid(
                 week.forEach { day ->
                     MonthCell(
                         day = day,
-                        inMonth = day.year == today.year && day.month == today.month,
+                        inMonth = day.year == month.year && day.month == month.month,
                         today = day == today,
                         slices = slices.filter { it.day == day },
                         onEdit = onEdit,
@@ -303,41 +309,91 @@ private fun MonthCell(
     onCreate: (CivilDay, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    val ordered = slices.sortedBy { it.startMinute }
+    BoxWithConstraints(
         modifier = modifier
-            .clickable { onCreate(day, 12 * 60) }
-            .padding(top = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 1.dp, vertical = 1.dp)
+            .pointerInput(day, ordered) {
+                detectPlainTap { offset ->
+                    val numberPx = MonthNumberSize.toPx()
+                    val rowPx = MonthChipRow.toPx()
+                    val placed = monthChipPlacement(ordered, monthSlots(size.height.toDp()))
+                    if (offset.y < numberPx) {
+                        onCreate(day, 12 * 60)
+                        return@detectPlainTap
+                    }
+                    val index = ((offset.y - numberPx) / rowPx).toInt()
+                    if (index in placed.indices) {
+                        onEdit(placed[index].id)
+                    } else if (index != placed.size) {
+                        onCreate(day, 12 * 60)
+                    }
+                }
+            },
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(if (today) BottleMint else Color.Transparent),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = day.dayOfMonth.toString(),
-                color = when {
-                    today -> BottleOnMint
-                    inMonth -> NightOnBackground
-                    else -> NightOnBackground.copy(alpha = 0.35f)
-                },
-                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-            )
-        }
-        slices.take(3).forEach { slice ->
+        val placed = monthChipPlacement(ordered, monthSlots(maxHeight))
+        val overflow = placed.size < ordered.size
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .padding(top = 2.dp, start = 4.dp, end = 4.dp)
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (slice.kind == CareKind.FEEDING) BottleMint else SleepMark)
-                    .clickable { onEdit(slice.id) },
-            )
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(if (today) BottleMint else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = day.dayOfMonth.toString(),
+                    color = when {
+                        today -> BottleOnMint
+                        inMonth -> NightOnBackground
+                        else -> NightOnBackground.copy(alpha = 0.35f)
+                    },
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                )
+            }
+            placed.forEach { slice ->
+                MonthChip(
+                    slice = slice,
+                    inMonth = inMonth,
+                    modifier = Modifier.padding(top = 1.dp),
+                )
+            }
+            if (overflow) {
+                Text(
+                    text = "···",
+                    color = NightOnBackground.copy(alpha = if (inMonth) 0.6f else 0.3f),
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun MonthChip(
+    slice: EventSlice,
+    inMonth: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val feeding = slice.kind == CareKind.FEEDING
+    Text(
+        text = "%02d:%02d".format(slice.startMinute / 60, slice.startMinute % 60),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(13.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(if (feeding) BottleMint else SleepMark)
+            .padding(horizontal = 2.dp),
+        color = (if (feeding) BottleOnMint else NightOnBackground).copy(alpha = if (inMonth) 1f else 0.45f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 9.sp,
+            lineHeight = 11.sp,
+            fontFeatureSettings = "tnum",
+        ),
+    )
 }
 
 @Composable
@@ -350,7 +406,7 @@ private fun DayColumn(
 ) {
     BoxWithConstraints(
         modifier = modifier.pointerInput(day, slices) {
-            detectTapGestures { offset ->
+            detectPlainTap { offset ->
                 val minute = ((offset.y / size.height) * 24 * 60).toInt().coerceIn(0, 24 * 60 - 1)
                 val hit = slices
                     .sortedBy { if (it.kind == CareKind.SLEEP) 0 else 1 }
@@ -374,6 +430,37 @@ private fun DayColumn(
                     .clip(RoundedCornerShape(6.dp))
                     .background(if (feeding) BottleMint else SleepMark),
             )
+        }
+    }
+}
+
+private fun monthSlots(height: androidx.compose.ui.unit.Dp): Int =
+    ((height - MonthNumberSize) / MonthChipRow).toInt().coerceAtLeast(0)
+
+private fun monthChipPlacement(events: List<EventSlice>, slots: Int): List<EventSlice> {
+    if (slots <= 0 || events.isEmpty()) return emptyList()
+    return if (events.size > slots) events.take((slots - 1).coerceAtLeast(0)) else events
+}
+
+private suspend fun PointerInputScope.detectPlainTap(onTap: (Offset) -> Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val start = down.position
+        val pointerId = down.id
+        var exceeded = false
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == pointerId } ?: return@awaitEachGesture
+            val dx = change.position.x - start.x
+            val dy = change.position.y - start.y
+            val slop = viewConfiguration.touchSlop
+            if (!exceeded && dx * dx + dy * dy > slop * slop) {
+                exceeded = true
+            }
+            if (!change.pressed && change.previousPressed) {
+                if (!exceeded) onTap(change.position)
+                return@awaitEachGesture
+            }
         }
     }
 }

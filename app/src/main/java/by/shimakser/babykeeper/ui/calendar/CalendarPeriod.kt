@@ -77,6 +77,20 @@ internal fun formatClock(epochMillis: Long): String {
 internal fun formatShortDay(epochMillis: Long, locale: Locale): String =
     SimpleDateFormat("d MMM", locale).format(Date(epochMillis)).removeSuffix(".").trim()
 
+internal fun shiftMonths(day: CivilDay, months: Int): CivilDay {
+    val calendar = calendarAt(CivilDay(day.year, day.month, 1))
+    calendar.add(Calendar.MONTH, months)
+    val maxDay = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+    calendar.set(Calendar.DAY_OF_MONTH, day.dayOfMonth.coerceAtMost(maxDay))
+    return civilDay(calendar)
+}
+
+internal fun shiftPeriod(day: CivilDay, mode: CalendarMode, steps: Int): CivilDay = when (mode) {
+    CalendarMode.DAY -> shiftDays(day, steps)
+    CalendarMode.WEEK -> shiftDays(day, steps * 7)
+    CalendarMode.MONTH -> shiftMonths(day, steps)
+}
+
 internal fun shiftDays(day: CivilDay, days: Int): CivilDay {
     val calendar = calendarAt(day)
     calendar.add(Calendar.DAY_OF_MONTH, days)
