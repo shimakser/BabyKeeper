@@ -23,6 +23,7 @@ object BabyKeeperDefaults {
     const val volume: Float = 0.5f
     val nightColorArgb: Int = 0xFFFFCC80.toInt()
     const val nightBrightness: Float = 0.2f
+    const val minNightBrightness: Float = 0.01f
 }
 
 data class BabyKeeperState(
@@ -50,12 +51,17 @@ internal fun babyKeeperStateFromStored(
     sound = AmbientSound.fromStored(soundName),
     volume = sanitizeFraction(volume, BabyKeeperDefaults.volume),
     nightColorArgb = nightColorArgb ?: BabyKeeperDefaults.nightColorArgb,
-    nightBrightness = sanitizeFraction(nightBrightness, BabyKeeperDefaults.nightBrightness),
+    nightBrightness = storedNightBrightness(nightBrightness),
 )
 
 internal fun storedInterval(millis: Long?): Duration {
     val duration = millis?.milliseconds ?: return BabyKeeperDefaults.interval
     return duration.coerceAtLeast(BabyKeeperDefaults.minimumInterval)
+}
+
+internal fun storedNightBrightness(value: Float?): Float {
+    val fraction = sanitizeFraction(value, BabyKeeperDefaults.nightBrightness)
+    return fraction.coerceIn(BabyKeeperDefaults.minNightBrightness, 1f)
 }
 
 internal fun sanitizeFraction(value: Float?, fallback: Float): Float {

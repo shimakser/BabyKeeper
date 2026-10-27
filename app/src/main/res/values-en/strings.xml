@@ -4,6 +4,10 @@
     <string name="screen_home">Home</string>
     <string name="screen_sounds">Sounds</string>
     <string name="screen_night_light">Night light</string>
+    <string name="night_light_brightness">Brightness</string>
+    <string name="night_light_start">Start</string>
+    <string name="night_light_turn_off">Turn off night light</string>
+    <string name="night_light_color">Color</string>
     <string name="screen_settings">Settings</string>
     <string name="action_back">Back</string>
     <string name="action_close">Close</string>

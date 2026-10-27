@@ -112,7 +112,14 @@ class BabyKeeperRepository(
 
     suspend fun setNightBrightness(brightness: Float) {
         dataStore.edit { prefs ->
-            prefs[Keys.nightBrightness] = sanitizeFraction(brightness, BabyKeeperDefaults.nightBrightness)
+            prefs[Keys.nightBrightness] = storedNightBrightness(brightness)
+        }
+    }
+
+    suspend fun setNightLight(colorArgb: Int, brightness: Float) {
+        dataStore.edit { prefs ->
+            prefs[Keys.nightColor] = colorArgb
+            prefs[Keys.nightBrightness] = storedNightBrightness(brightness)
         }
     }
 }

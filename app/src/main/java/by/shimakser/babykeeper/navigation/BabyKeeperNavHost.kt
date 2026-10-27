@@ -11,7 +11,7 @@ import androidx.navigation.compose.rememberNavController
 import by.shimakser.babykeeper.data.BabyKeeperRepository
 import by.shimakser.babykeeper.data.babyKeeperDataStore
 import by.shimakser.babykeeper.ui.home.HomeRoute
-import by.shimakser.babykeeper.ui.nightlight.NightLightScreen
+import by.shimakser.babykeeper.ui.nightlight.NightLightRoute
 import by.shimakser.babykeeper.ui.settings.SettingsRoute
 import by.shimakser.babykeeper.ui.sounds.SoundsScreen
 
@@ -41,7 +41,10 @@ fun BabyKeeperNavHost(
             SoundsScreen(onBack = { navController.popBackStack() })
         }
         composable(BabyKeeperDestination.NightLight.route) {
-            NightLightScreen(onBack = { navController.popBackStack() })
+            NightLightRoute(
+                repository = repository,
+                onBack = { navController.popBackStack() },
+            )
         }
         composable(BabyKeeperDestination.Settings.route) {
             SettingsRoute(

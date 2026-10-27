@@ -70,4 +70,9 @@ class BabyKeeperStateTest {
         assertEquals(BabyKeeperDefaults.volume, state.volume)
         assertEquals(1f, state.nightBrightness)
     }
+
+    @Test
+    fun zeroNightBrightnessIsRaisedToOnePercent() {
+        assertEquals(BabyKeeperDefaults.minNightBrightness, storedNightBrightness(0f))
+    }
 }

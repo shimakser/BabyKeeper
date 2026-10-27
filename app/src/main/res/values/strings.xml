@@ -3,6 +3,10 @@
     <string name="screen_home">Главная</string>
     <string name="screen_sounds">Звуки</string>
     <string name="screen_night_light">Ночник</string>
+    <string name="night_light_brightness">Яркость</string>
+    <string name="night_light_start">Старт</string>
+    <string name="night_light_turn_off">Выключить ночник</string>
+    <string name="night_light_color">Цвет</string>
     <string name="screen_settings">Настройки</string>
     <string name="action_back">Назад</string>
     <string name="action_close">Закрыть</string>
