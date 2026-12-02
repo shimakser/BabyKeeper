@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val babyKeeperVersion = "1.0"
+val appVersion = "1.0"
 
 android {
     namespace = "by.shimakser.babykeeper"
@@ -16,7 +16,7 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 1
-        versionName = babyKeeperVersion
+        versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -53,7 +53,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("BabyKeeper-$babyKeeperVersion.apk")
+            output.outputFileName.set("BabyKeeper-$appVersion.apk")
         }
     }
 }
