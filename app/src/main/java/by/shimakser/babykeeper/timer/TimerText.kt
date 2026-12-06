@@ -1,6 +1,8 @@
 package by.shimakser.babykeeper.timer
 
 import by.shimakser.babykeeper.data.BabyKeeperState
+import by.shimakser.babykeeper.data.FeedingMode
+import by.shimakser.babykeeper.data.ReminderKind
 import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -9,14 +11,40 @@ data class HomeTimerUi(
     val countdown: String,
     val interval: Duration,
     val running: Boolean,
+    val headerKind: ReminderKind?,
+    val feedingEnabled: Boolean,
+    val feedingMode: FeedingMode,
+    val sleepEnabled: Boolean,
 )
 
 internal fun BabyKeeperState.toHomeTimerUi(nowEpochMillis: Long): HomeTimerUi {
-    val remaining = triggerAtEpochMillis?.let { (it - nowEpochMillis).milliseconds } ?: interval
+    val activeKind = when {
+        dueKind == ReminderKind.FEEDING && timerEnabled -> ReminderKind.FEEDING
+        dueKind == ReminderKind.SLEEP_START && sleepEnabled -> ReminderKind.SLEEP_START
+        dueKind == ReminderKind.WAKE && sleepEnabled -> ReminderKind.WAKE
+        dueKind == null && timerEnabled && triggerAtEpochMillis != null -> ReminderKind.FEEDING
+        else -> null
+    }
+    val idleFeeding = activeKind == null &&
+        timerEnabled &&
+        triggerAtEpochMillis == null &&
+        feedingMode == FeedingMode.INTERVAL &&
+        !sleepEnabled
+    val running = activeKind != null || idleFeeding
+    val remaining = when {
+        activeKind != null && triggerAtEpochMillis != null ->
+            (triggerAtEpochMillis - nowEpochMillis).milliseconds
+        idleFeeding -> interval
+        else -> Duration.ZERO
+    }
     return HomeTimerUi(
         countdown = formatCountdown(remaining),
         interval = interval,
-        running = timerEnabled,
+        running = running,
+        headerKind = activeKind ?: if (idleFeeding) ReminderKind.FEEDING else null,
+        feedingEnabled = timerEnabled,
+        feedingMode = feedingMode,
+        sleepEnabled = sleepEnabled,
     )
 }
 

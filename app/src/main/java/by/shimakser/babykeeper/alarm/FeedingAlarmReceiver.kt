@@ -15,25 +15,26 @@ class FeedingAlarmReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 alarmScope.launch {
                     try {
-                        val triggerAt = BabyKeeperRepository(context.applicationContext.babyKeeperDataStore)
-                            .state
-                            .first()
-                            .triggerAtEpochMillis
-                        syncFeedingAlarm(context, triggerAt)
+                        val repository = BabyKeeperRepository(context.applicationContext.babyKeeperDataStore)
+                        repository.ensureReminders()
+                        syncFeedingAlarm(context, repository.state.first())
                     } finally {
                         pending.finish()
                     }
                 }
             }
-            ACTION_ACKNOWLEDGE -> {
-                val pending = goAsync()
-                alarmScope.launch {
-                    try {
-                        acknowledgeFeedingAlarm(context)
-                    } finally {
-                        pending.finish()
-                    }
-                }
+            ACTION_ACKNOWLEDGE -> answerAsync(context, confirm = true)
+            ACTION_SKIP -> answerAsync(context, confirm = false)
+        }
+    }
+
+    private fun answerAsync(context: Context, confirm: Boolean) {
+        val pending = goAsync()
+        alarmScope.launch {
+            try {
+                answerReminder(context, confirm)
+            } finally {
+                pending.finish()
             }
         }
     }
@@ -44,11 +45,9 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         alarmScope.launch {
             try {
-                val triggerAt = BabyKeeperRepository(context.applicationContext.babyKeeperDataStore)
-                    .state
-                    .first()
-                    .triggerAtEpochMillis
-                syncFeedingAlarm(context, triggerAt)
+                val repository = BabyKeeperRepository(context.applicationContext.babyKeeperDataStore)
+                repository.ensureReminders()
+                syncFeedingAlarm(context, repository.state.first())
             } finally {
                 pending.finish()
             }

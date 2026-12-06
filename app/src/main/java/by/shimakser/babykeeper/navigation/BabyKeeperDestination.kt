@@ -10,4 +10,8 @@ sealed class BabyKeeperDestination(val route: String) {
     data object Calendar : BabyKeeperDestination("calendar")
 
     data object Settings : BabyKeeperDestination("settings")
+
+    data object FeedingTimer : BabyKeeperDestination("feeding_timer")
+
+    data object SleepTimer : BabyKeeperDestination("sleep_timer")
 }

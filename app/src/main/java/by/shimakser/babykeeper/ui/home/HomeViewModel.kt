@@ -29,18 +29,16 @@ class HomeViewModel(
 
     init {
         viewModelScope.launch {
-            repository.ensureTimerStarted()
+            repository.ensureReminders()
         }
     }
 
     private fun ticker(state: BabyKeeperState) = flow {
-        if (!state.timerEnabled) {
-            emit(state.toHomeTimerUi(System.currentTimeMillis()))
-            return@flow
-        }
         while (true) {
             val now = System.currentTimeMillis()
-            emit(state.toHomeTimerUi(now))
+            val ui = state.toHomeTimerUi(now)
+            emit(ui)
+            if (!ui.running || state.triggerAtEpochMillis == null) return@flow
             val waitMillis = 1_000 - (now % 1_000)
             delay(waitMillis)
         }

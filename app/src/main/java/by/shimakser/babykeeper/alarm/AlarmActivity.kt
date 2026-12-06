@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,23 +20,29 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import by.shimakser.babykeeper.R
 import by.shimakser.babykeeper.data.BabyKeeperRepository
+import by.shimakser.babykeeper.data.REMINDER_ANSWER_WINDOW_MS
+import by.shimakser.babykeeper.data.ReminderKind
 import by.shimakser.babykeeper.data.babyKeeperDataStore
 import by.shimakser.babykeeper.ui.theme.BabyKeeperTheme
 import by.shimakser.babykeeper.ui.theme.ConfirmGreen
 import by.shimakser.babykeeper.ui.theme.NightOnBackground
-import kotlinx.coroutines.launch
+
+private val SkipRed = Color(0xFFB33A3A)
 
 class AlarmActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,16 +59,14 @@ class AlarmActivity : AppCompatActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val repository = BabyKeeperRepository(applicationContext.babyKeeperDataStore)
-        lifecycleScope.launch {
-            repository.state.collect { state ->
-                val triggerAt = state.triggerAtEpochMillis
-                val restarted = triggerAt == null || triggerAt > System.currentTimeMillis() + RESTARTED_INTERVAL_MS
-                if (restarted) finish()
-            }
-        }
         setContent {
             BabyKeeperTheme {
-                AlarmScreen(onConfirm = { acknowledgeFeedingAlarmAsync(this@AlarmActivity) })
+                AlarmContent(
+                    repository = repository,
+                    onFinished = { finish() },
+                    onSkip = { answerReminderAsync(this@AlarmActivity, confirm = false) },
+                    onConfirm = { answerReminderAsync(this@AlarmActivity, confirm = true) },
+                )
             }
         }
     }
@@ -75,18 +80,49 @@ class AlarmActivity : AppCompatActivity() {
         FeedingAlarmRinger.activityVisible = false
         super.onStop()
     }
+}
 
-    private companion object {
-        const val RESTARTED_INTERVAL_MS = 5_000L
+@Composable
+private fun AlarmContent(
+    repository: BabyKeeperRepository,
+    onFinished: () -> Unit,
+    onSkip: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val current by repository.state.collectAsStateWithLifecycle(initialValue = null)
+    LaunchedEffect(current) {
+        val state = current ?: return@LaunchedEffect
+        val triggerAt = state.triggerAtEpochMillis
+        val restarted = triggerAt == null || triggerAt > System.currentTimeMillis() + REMINDER_ANSWER_WINDOW_MS
+        if (restarted) onFinished()
     }
+    var shownKind by remember { mutableStateOf<ReminderKind?>(null) }
+    val live = current
+    val triggerAt = live?.triggerAtEpochMillis
+    val capturedKind = live?.dueKind
+    if (
+        shownKind == null &&
+        capturedKind != null &&
+        triggerAt != null &&
+        triggerAt <= System.currentTimeMillis() + REMINDER_ANSWER_WINDOW_MS
+    ) {
+        shownKind = capturedKind
+    }
+    AlarmScreen(
+        kind = shownKind ?: live?.dueKind ?: ReminderKind.FEEDING,
+        onSkip = onSkip,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable
 private fun AlarmScreen(
+    kind: ReminderKind,
+    onSkip: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var confirming by remember { mutableStateOf(false) }
+    var answering by remember { mutableStateOf(false) }
     BackHandler { }
     Column(
         modifier = modifier
@@ -96,31 +132,58 @@ private fun AlarmScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = stringResource(R.string.alarm_title),
+            text = stringResource(reminderTitleRes(kind)),
             color = NightOnBackground,
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.displaySmall,
         )
         Spacer(modifier = Modifier.height(32.dp))
-        Button(
-            onClick = {
-                if (confirming) return@Button
-                confirming = true
-                onConfirm()
-            },
-            enabled = !confirming,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ConfirmGreen,
-                contentColor = NightOnBackground,
-            ),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.alarm_confirm),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Button(
+                onClick = {
+                    if (answering) return@Button
+                    answering = true
+                    onSkip()
+                },
+                enabled = !answering,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SkipRed,
+                    contentColor = NightOnBackground,
+                ),
+            ) {
+                Text(
+                    text = stringResource(R.string.alarm_skip),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Button(
+                onClick = {
+                    if (answering) return@Button
+                    answering = true
+                    onConfirm()
+                },
+                enabled = !answering,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ConfirmGreen,
+                    contentColor = NightOnBackground,
+                ),
+            ) {
+                Text(
+                    text = stringResource(reminderConfirmRes(kind)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
 }
@@ -129,6 +192,10 @@ private fun AlarmScreen(
 @Composable
 private fun AlarmScreenPreview() {
     BabyKeeperTheme {
-        AlarmScreen(onConfirm = {})
+        AlarmScreen(
+            kind = ReminderKind.FEEDING,
+            onSkip = {},
+            onConfirm = {},
+        )
     }
 }

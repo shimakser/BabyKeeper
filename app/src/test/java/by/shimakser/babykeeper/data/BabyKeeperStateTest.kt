@@ -75,4 +75,50 @@ class BabyKeeperStateTest {
     fun zeroNightBrightnessIsRaisedToOnePercent() {
         assertEquals(BabyKeeperDefaults.minNightBrightness, storedNightBrightness(0f))
     }
+
+    @Test
+    fun shouldKeepTheExistingFeedingAlarmWhenNewReminderFieldsAreMissing() {
+        // Given:
+        val triggerAt = 1_700_000_000_000L
+
+        // When:
+        val state = babyKeeperStateFromStored(
+            intervalMillis = null,
+            timerEnabled = null,
+            triggerAtEpochMillis = triggerAt,
+            soundName = null,
+            volume = null,
+            nightColorArgb = null,
+            nightBrightness = null,
+        )
+
+        // Then:
+        assertEquals(FeedingMode.INTERVAL, state.feedingMode)
+        assertEquals(AlertStyle.ALARM, state.alertStyle)
+        assertEquals(ReminderKind.FEEDING, state.dueKind)
+        assertEquals(triggerAt, state.feedingDueAt)
+        assertFalse(state.sleepEnabled)
+    }
+
+    @Test
+    fun shouldNotRestoreAClearedFeedingAlarmAfterThePlanIsStored() {
+        // Given:
+        val triggerAt = 1_700_000_000_000L
+
+        // When:
+        val state = babyKeeperStateFromStored(
+            intervalMillis = null,
+            timerEnabled = false,
+            triggerAtEpochMillis = triggerAt,
+            soundName = null,
+            volume = null,
+            nightColorArgb = null,
+            nightBrightness = null,
+            remindersReady = true,
+        )
+
+        // Then:
+        assertNull(state.feedingDueAt)
+        assertNull(state.dueKind)
+    }
 }

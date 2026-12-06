@@ -29,6 +29,13 @@ data class BabyKeeperState(
     val interval: Duration = BabyKeeperDefaults.interval,
     val timerEnabled: Boolean = true,
     val triggerAtEpochMillis: Long? = null,
+    val feedingMode: FeedingMode = FeedingMode.INTERVAL,
+    val mealMinutes: List<Int> = emptyList(),
+    val feedingDueAt: Long? = null,
+    val sleepEnabled: Boolean = false,
+    val sleepPeriods: List<SleepPeriod> = emptyList(),
+    val alertStyle: AlertStyle = AlertStyle.ALARM,
+    val dueKind: ReminderKind? = null,
     val sound: AmbientSound? = null,
     val volume: Float = BabyKeeperDefaults.volume,
     val nightColorArgb: Int = BabyKeeperDefaults.nightColorArgb,
@@ -43,15 +50,43 @@ internal fun babyKeeperStateFromStored(
     volume: Float?,
     nightColorArgb: Int?,
     nightBrightness: Float?,
-): BabyKeeperState = BabyKeeperState(
-    interval = storedInterval(intervalMillis),
-    timerEnabled = timerEnabled ?: true,
-    triggerAtEpochMillis = triggerAtEpochMillis,
-    sound = AmbientSound.fromStored(soundName),
-    volume = sanitizeFraction(volume, BabyKeeperDefaults.volume),
-    nightColorArgb = nightColorArgb ?: BabyKeeperDefaults.nightColorArgb,
-    nightBrightness = storedNightBrightness(nightBrightness),
-)
+    remindersReady: Boolean? = null,
+    feedingModeName: String? = null,
+    mealMinutesStored: String? = null,
+    sleepEnabled: Boolean? = null,
+    sleepPeriodsStored: String? = null,
+    alertStyleName: String? = null,
+    dueKindName: String? = null,
+    feedingDueAt: Long? = null,
+): BabyKeeperState {
+    val mode = FeedingMode.fromStored(feedingModeName)
+    val enabled = timerEnabled ?: true
+    val ready = remindersReady == true
+    val dueAt = when {
+        feedingDueAt != null -> feedingDueAt
+        ready -> null
+        enabled && mode == FeedingMode.INTERVAL -> triggerAtEpochMillis
+        else -> null
+    }
+    val kind = ReminderKind.fromStored(dueKindName)
+        ?: if (!ready && triggerAtEpochMillis != null) ReminderKind.FEEDING else null
+    return BabyKeeperState(
+        interval = storedInterval(intervalMillis),
+        timerEnabled = enabled,
+        triggerAtEpochMillis = triggerAtEpochMillis,
+        feedingMode = mode,
+        mealMinutes = parseMealMinutes(mealMinutesStored),
+        feedingDueAt = dueAt,
+        sleepEnabled = sleepEnabled ?: false,
+        sleepPeriods = parseSleepPeriods(sleepPeriodsStored),
+        alertStyle = AlertStyle.fromStored(alertStyleName),
+        dueKind = kind,
+        sound = AmbientSound.fromStored(soundName),
+        volume = sanitizeFraction(volume, BabyKeeperDefaults.volume),
+        nightColorArgb = nightColorArgb ?: BabyKeeperDefaults.nightColorArgb,
+        nightBrightness = storedNightBrightness(nightBrightness),
+    )
+}
 
 internal fun storedInterval(millis: Long?): Duration {
     val duration = millis?.milliseconds ?: return BabyKeeperDefaults.interval

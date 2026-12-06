@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,11 +48,14 @@ import by.shimakser.babykeeper.R
 import by.shimakser.babykeeper.data.BabyKeeperRepository
 import by.shimakser.babykeeper.ui.RoundIconButton
 import by.shimakser.babykeeper.ui.intervalTitle
+import by.shimakser.babykeeper.data.FeedingMode
+import by.shimakser.babykeeper.data.ReminderKind
 import by.shimakser.babykeeper.ui.theme.BabyKeeperTheme
 import by.shimakser.babykeeper.ui.theme.BottleMint
 import by.shimakser.babykeeper.ui.theme.BottleOnMint
 import by.shimakser.babykeeper.ui.theme.NightBackground
 import by.shimakser.babykeeper.ui.theme.NightOnBackground
+import by.shimakser.babykeeper.ui.theme.SleepBlue
 import by.shimakser.babykeeper.ui.theme.TileGreen
 import kotlin.time.Duration.Companion.hours
 
@@ -60,6 +64,8 @@ private val CalendarButtonHeight = 76.dp
 @Composable
 fun HomeRoute(
     repository: BabyKeeperRepository,
+    onOpenFeeding: () -> Unit,
+    onOpenSleep: () -> Unit,
     onOpenSounds: () -> Unit,
     onOpenNightLight: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -75,18 +81,30 @@ fun HomeRoute(
         },
     )
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val current = ui
     val loadingLabel = stringResource(R.string.timer_interval_loading)
     val stoppedLabel = stringResource(R.string.timer_stopped)
-    val formattedLabel = intervalTitle(ui?.interval ?: 2.hours)
-    val running = ui?.running == true
+    val scheduleLabel = stringResource(R.string.feeding_on_schedule)
+    val sleepLabel = stringResource(R.string.screen_sleep)
+    val formattedLabel = intervalTitle(current?.interval ?: 2.hours)
+    val running = current?.running == true
     HomeScreen(
         countdown = when {
-            ui == null -> stringResource(R.string.timer_countdown_loading)
-            running -> ui?.countdown.orEmpty()
+            current == null -> stringResource(R.string.timer_countdown_loading)
+            running -> current.countdown
             else -> stoppedLabel
         },
-        intervalLabel = if (ui == null) loadingLabel else formattedLabel,
-        timerRunning = running,
+        headerEmoji = if (running) headerEmoji(current?.headerKind) else null,
+        feedingLabel = when {
+            current == null -> loadingLabel
+            current.feedingMode == FeedingMode.SCHEDULE -> scheduleLabel
+            else -> formattedLabel
+        },
+        feedingEnabled = current?.feedingEnabled == true,
+        sleepLabel = sleepLabel,
+        sleepEnabled = current?.sleepEnabled == true,
+        onOpenFeeding = onOpenFeeding,
+        onOpenSleep = onOpenSleep,
         onOpenSounds = onOpenSounds,
         onOpenNightLight = onOpenNightLight,
         onOpenCalendar = onOpenCalendar,
@@ -96,11 +114,21 @@ fun HomeRoute(
     )
 }
 
+private fun headerEmoji(kind: ReminderKind?): String = when (kind) {
+    ReminderKind.SLEEP_START, ReminderKind.WAKE -> "😴"
+    ReminderKind.FEEDING, null -> "🍼"
+}
+
 @Composable
 fun HomeScreen(
     countdown: String,
-    intervalLabel: String,
-    timerRunning: Boolean,
+    headerEmoji: String?,
+    feedingLabel: String,
+    feedingEnabled: Boolean,
+    sleepLabel: String,
+    sleepEnabled: Boolean,
+    onOpenFeeding: () -> Unit,
+    onOpenSleep: () -> Unit,
     onOpenSounds: () -> Unit,
     onOpenNightLight: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -126,22 +154,34 @@ fun HomeScreen(
                     contentDescription = stringResource(R.string.action_close),
                     onClick = onCloseApp,
                 )
-                Text(
-                    text = countdown,
+                Row(
                     modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    style = (
-                        if (!timerRunning && countdown != stringResource(R.string.timer_countdown_loading)) {
-                            MaterialTheme.typography.headlineSmall
-                        } else {
-                            MaterialTheme.typography.headlineLarge
-                        }
-                        ).copy(
-                        fontFeatureSettings = "tnum",
-                        fontWeight = FontWeight.Medium,
-                    ),
-                )
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (headerEmoji != null) {
+                        Text(
+                            text = headerEmoji,
+                            fontSize = 28.sp,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = countdown,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        style = (
+                            if (headerEmoji == null && countdown != stringResource(R.string.timer_countdown_loading)) {
+                                MaterialTheme.typography.headlineSmall
+                            } else {
+                                MaterialTheme.typography.headlineLarge
+                            }
+                            ).copy(
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.Medium,
+                        ),
+                    )
+                }
                 RoundIconButton(
                     icon = Icons.Filled.Settings,
                     contentDescription = stringResource(R.string.screen_settings),
@@ -153,13 +193,35 @@ fun HomeScreen(
                 val flexible = (maxHeight - gap * 2 - CalendarButtonHeight).coerceAtLeast(0.dp)
                 val unit = flexible / 2.15f
                 Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                    BottleCard(
-                        label = intervalLabel,
-                        running = timerRunning,
+                    Row(
                         modifier = Modifier
                             .height(unit * 1.15f)
                             .fillMaxWidth(),
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CareCard(
+                            emoji = "🍼",
+                            label = feedingLabel,
+                            background = BottleMint,
+                            contentColor = BottleOnMint,
+                            enabled = feedingEnabled,
+                            onClick = onOpenFeeding,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                        CareCard(
+                            emoji = "😴",
+                            label = sleepLabel,
+                            background = SleepBlue,
+                            contentColor = NightOnBackground,
+                            enabled = sleepEnabled,
+                            onClick = onOpenSleep,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
                     CalendarButton(
                         onClick = onOpenCalendar,
                         modifier = Modifier.height(CalendarButtonHeight + unit * 0.2f),
@@ -194,32 +256,37 @@ fun HomeScreen(
 }
 
 @Composable
-private fun BottleCard(
+private fun CareCard(
+    emoji: String,
     label: String,
-    running: Boolean,
+    background: Color,
+    contentColor: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(BottleMint)
-            .padding(24.dp),
+            .background(background)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "🍼",
-            modifier = Modifier.alpha(if (running) 1f else 0.45f),
-            fontSize = 72.sp,
+            text = emoji,
+            modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
+            fontSize = 56.sp,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = label,
-            modifier = Modifier.alpha(if (running) 1f else 0.45f),
-            color = BottleOnMint,
+            modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
+            color = contentColor,
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 2,
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }
@@ -290,8 +357,13 @@ private fun HomeScreenPreview() {
     BabyKeeperTheme {
         HomeScreen(
             countdown = "00:49:02",
-            intervalLabel = "Через 2 часа",
-            timerRunning = true,
+            headerEmoji = "🍼",
+            feedingLabel = "Через 2 часа",
+            feedingEnabled = true,
+            sleepLabel = "Сон",
+            sleepEnabled = false,
+            onOpenFeeding = {},
+            onOpenSleep = {},
             onOpenSounds = {},
             onOpenNightLight = {},
             onOpenCalendar = {},

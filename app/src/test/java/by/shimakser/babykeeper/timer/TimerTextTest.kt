@@ -1,6 +1,7 @@
 package by.shimakser.babykeeper.timer
 
 import by.shimakser.babykeeper.data.BabyKeeperState
+import by.shimakser.babykeeper.data.ReminderKind
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -105,6 +106,29 @@ class TimerTextTest {
 
         assertEquals("00:00:00", ui.countdown)
         assertEquals(3.hours, ui.interval)
+    }
+
+    @Test
+    fun shouldShowTheWakeCountdownWhileFeedingIsAlsoEnabled() {
+        // Given:
+        val now = 1_700_000_000_000
+        val state = BabyKeeperState(
+            interval = 2.hours,
+            timerEnabled = true,
+            triggerAtEpochMillis = now + 30.minutes.inWholeMilliseconds,
+            sleepEnabled = true,
+            dueKind = ReminderKind.WAKE,
+        )
+
+        // When:
+        val ui = state.toHomeTimerUi(now)
+
+        // Then:
+        assertEquals("00:30:00", ui.countdown)
+        assertEquals(ReminderKind.WAKE, ui.headerKind)
+        assertTrue(ui.running)
+        assertTrue(ui.feedingEnabled)
+        assertTrue(ui.sleepEnabled)
     }
 
     @Test

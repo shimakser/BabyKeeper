@@ -17,12 +17,16 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import by.shimakser.babykeeper.R
+import by.shimakser.babykeeper.data.AlertStyle
+import by.shimakser.babykeeper.data.ReminderKind
 import by.shimakser.babykeeper.locale.withAppLanguage
 
-private const val CHANNEL_ID = "feeding_alarm"
+private const val ALARM_CHANNEL_ID = "feeding_alarm"
+private const val APP_CHANNEL_ID = "care_notification"
 private const val NOTIFICATION_ID = 42
 private const val REQUEST_OPEN = 103
-private const val REQUEST_DISMISS = 104
+private const val REQUEST_CONFIRM = 104
+private const val REQUEST_SKIP = 105
 private const val MAX_RING_MS = 10 * 60 * 1000L
 
 internal object FeedingAlarmRinger {
@@ -36,7 +40,20 @@ internal object FeedingAlarmRinger {
 
     var activityVisible: Boolean = false
 
-    fun start(context: Context, triggerAtEpochMillis: Long) {
+    fun present(
+        context: Context,
+        triggerAtEpochMillis: Long,
+        kind: ReminderKind,
+        style: AlertStyle,
+    ) {
+        if (style == AlertStyle.NOTIFICATION) {
+            showAppNotification(context, kind)
+        } else {
+            start(context, triggerAtEpochMillis, kind)
+        }
+    }
+
+    fun start(context: Context, triggerAtEpochMillis: Long, kind: ReminderKind) {
         val appContext = context.applicationContext
         synchronized(lock) {
             val alreadyPlaying = ringingTriggerAt == triggerAtEpochMillis && player?.isPlaying == true
@@ -48,10 +65,19 @@ internal object FeedingAlarmRinger {
                 vibrate(appContext)
             }
         }
-        notify(appContext)
+        notify(appContext, kind, fullScreen = true)
         if (!activityVisible) {
             appContext.startActivity(alarmActivityIntent(appContext))
         }
+    }
+
+    fun showAppNotification(context: Context, kind: ReminderKind) {
+        val appContext = context.applicationContext
+        synchronized(lock) {
+            releasePlayerLocked()
+            ringingTriggerAt = null
+        }
+        notify(appContext, kind, fullScreen = false)
     }
 
     fun stop(context: Context) {
@@ -140,18 +166,29 @@ internal object FeedingAlarmRinger {
         }
     }
 
-    private fun notify(context: Context) {
+    private fun notify(context: Context, kind: ReminderKind, fullScreen: Boolean) {
         val localized = context.withAppLanguage()
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val channelId = if (fullScreen) ALARM_CHANNEL_ID else APP_CHANNEL_ID
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                localized.getString(R.string.alarm_channel_name),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = localized.getString(R.string.alarm_title)
-                setSound(null, null)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            val channel = if (fullScreen) {
+                NotificationChannel(
+                    ALARM_CHANNEL_ID,
+                    localized.getString(R.string.alarm_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = localized.getString(R.string.alarm_title)
+                    setSound(null, null)
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                }
+            } else {
+                NotificationChannel(
+                    APP_CHANNEL_ID,
+                    localized.getString(R.string.notification_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                }
             }
             manager.createNotificationChannel(channel)
         }
@@ -161,28 +198,44 @@ internal object FeedingAlarmRinger {
             alarmActivityIntent(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val dismiss = PendingIntent.getBroadcast(
-            context,
-            REQUEST_DISMISS,
-            Intent(context, FeedingAlarmReceiver::class.java).setAction(ACTION_ACKNOWLEDGE),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(localized.getString(R.string.alarm_title))
-            .setContentText(localized.getString(R.string.alarm_confirm))
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+        val title = localized.getString(reminderTitleRes(kind))
+        val confirm = localized.getString(reminderConfirmRes(kind))
+        val skip = localized.getString(R.string.alarm_skip)
+        val notification = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(
+                if (fullScreen) {
+                    android.R.drawable.ic_lock_idle_alarm
+                } else {
+                    android.R.drawable.ic_popup_reminder
+                },
+            )
+            .setContentTitle(title)
+            .setContentText(confirm)
+            .setCategory(
+                if (fullScreen) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER,
+            )
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(open)
-            .setFullScreenIntent(open, true)
-            .addAction(0, localized.getString(R.string.alarm_confirm), dismiss)
+            .addAction(0, skip, actionPendingIntent(context, ACTION_SKIP, REQUEST_SKIP))
+            .addAction(0, confirm, actionPendingIntent(context, ACTION_ACKNOWLEDGE, REQUEST_CONFIRM))
+            .apply {
+                if (fullScreen) setFullScreenIntent(open, true)
+            }
             .build()
         manager.notify(NOTIFICATION_ID, notification)
     }
 }
+
+private fun actionPendingIntent(context: Context, action: String, requestCode: Int): PendingIntent =
+    PendingIntent.getBroadcast(
+        context,
+        requestCode,
+        Intent(context, FeedingAlarmReceiver::class.java).setAction(action),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
 private fun alarmAttributes(): AudioAttributes =
     AudioAttributes.Builder()

@@ -26,7 +26,7 @@ internal fun minuteSteps(hours: Int): List<Int> =
     if (hours == 0) {
         listOf(1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
     } else {
-        listOf(5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
+        listOf(0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)
     }
 
 internal fun selectionFrom(interval: Duration): IntervalSelection {

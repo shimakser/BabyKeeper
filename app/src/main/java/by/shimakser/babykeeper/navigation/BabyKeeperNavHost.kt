@@ -11,9 +11,11 @@ import androidx.navigation.compose.rememberNavController
 import by.shimakser.babykeeper.data.BabyKeeperRepository
 import by.shimakser.babykeeper.data.babyKeeperDataStore
 import by.shimakser.babykeeper.ui.calendar.CalendarRoute
+import by.shimakser.babykeeper.ui.feeding.FeedingTimerRoute
 import by.shimakser.babykeeper.ui.home.HomeRoute
 import by.shimakser.babykeeper.ui.nightlight.NightLightRoute
 import by.shimakser.babykeeper.ui.settings.SettingsRoute
+import by.shimakser.babykeeper.ui.sleep.SleepTimerRoute
 import by.shimakser.babykeeper.ui.sounds.SoundsRoute
 
 @Composable
@@ -32,6 +34,8 @@ fun BabyKeeperNavHost(
         composable(BabyKeeperDestination.Home.route) {
             HomeRoute(
                 repository = repository,
+                onOpenFeeding = { navController.open(BabyKeeperDestination.FeedingTimer) },
+                onOpenSleep = { navController.open(BabyKeeperDestination.SleepTimer) },
                 onOpenSounds = { navController.open(BabyKeeperDestination.Sounds) },
                 onOpenNightLight = { navController.open(BabyKeeperDestination.NightLight) },
                 onOpenCalendar = { navController.open(BabyKeeperDestination.Calendar) },
@@ -59,6 +63,18 @@ fun BabyKeeperNavHost(
         }
         composable(BabyKeeperDestination.Settings.route) {
             SettingsRoute(
+                repository = repository,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(BabyKeeperDestination.FeedingTimer.route) {
+            FeedingTimerRoute(
+                repository = repository,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(BabyKeeperDestination.SleepTimer.route) {
+            SleepTimerRoute(
                 repository = repository,
                 onBack = { navController.popBackStack() },
             )
