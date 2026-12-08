@@ -6,7 +6,6 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BabyKeeperStateTest {
@@ -23,7 +22,7 @@ class BabyKeeperStateTest {
         )
 
         assertEquals(BabyKeeperDefaults.interval, state.interval)
-        assertTrue(state.timerEnabled)
+        assertFalse(state.timerEnabled)
         assertNull(state.triggerAtEpochMillis)
         assertNull(state.sound)
         assertEquals(BabyKeeperDefaults.volume, state.volume)
@@ -77,7 +76,7 @@ class BabyKeeperStateTest {
     }
 
     @Test
-    fun shouldKeepTheExistingFeedingAlarmWhenNewReminderFieldsAreMissing() {
+    fun shouldLeaveFeedingOffWhenTheEnabledFlagIsMissing() {
         // Given:
         val triggerAt = 1_700_000_000_000L
 
@@ -93,10 +92,11 @@ class BabyKeeperStateTest {
         )
 
         // Then:
+        assertFalse(state.timerEnabled)
         assertEquals(FeedingMode.INTERVAL, state.feedingMode)
         assertEquals(AlertStyle.ALARM, state.alertStyle)
-        assertEquals(ReminderKind.FEEDING, state.dueKind)
-        assertEquals(triggerAt, state.feedingDueAt)
+        assertNull(state.dueKind)
+        assertNull(state.feedingDueAt)
         assertFalse(state.sleepEnabled)
     }
 

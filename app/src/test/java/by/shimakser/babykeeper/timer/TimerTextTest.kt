@@ -77,6 +77,7 @@ class TimerTextTest {
         val now = 1_700_000_000_000
         val state = BabyKeeperState(
             interval = 2.hours,
+            timerEnabled = true,
             triggerAtEpochMillis = now + 90.minutes.inWholeMilliseconds,
         )
 
@@ -89,7 +90,7 @@ class TimerTextTest {
 
     @Test
     fun missingTriggerShowsTheFullInterval() {
-        val ui = BabyKeeperState(interval = 2.hours + 15.minutes)
+        val ui = BabyKeeperState(interval = 2.hours + 15.minutes, timerEnabled = true)
             .toHomeTimerUi(0)
 
         assertEquals("02:15:00", ui.countdown)
@@ -101,6 +102,7 @@ class TimerTextTest {
         val now = 5_000L
         val ui = BabyKeeperState(
             interval = 3.hours,
+            timerEnabled = true,
             triggerAtEpochMillis = now - 1.seconds.inWholeMilliseconds,
         ).toHomeTimerUi(now)
 

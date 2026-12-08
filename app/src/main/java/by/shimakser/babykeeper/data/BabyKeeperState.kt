@@ -27,7 +27,7 @@ object BabyKeeperDefaults {
 
 data class BabyKeeperState(
     val interval: Duration = BabyKeeperDefaults.interval,
-    val timerEnabled: Boolean = true,
+    val timerEnabled: Boolean = false,
     val triggerAtEpochMillis: Long? = null,
     val feedingMode: FeedingMode = FeedingMode.INTERVAL,
     val mealMinutes: List<Int> = emptyList(),
@@ -60,7 +60,7 @@ internal fun babyKeeperStateFromStored(
     feedingDueAt: Long? = null,
 ): BabyKeeperState {
     val mode = FeedingMode.fromStored(feedingModeName)
-    val enabled = timerEnabled ?: true
+    val enabled = timerEnabled ?: false
     val ready = remindersReady == true
     val dueAt = when {
         feedingDueAt != null -> feedingDueAt
@@ -69,7 +69,7 @@ internal fun babyKeeperStateFromStored(
         else -> null
     }
     val kind = ReminderKind.fromStored(dueKindName)
-        ?: if (!ready && triggerAtEpochMillis != null) ReminderKind.FEEDING else null
+        ?: if (!ready && enabled && triggerAtEpochMillis != null) ReminderKind.FEEDING else null
     return BabyKeeperState(
         interval = storedInterval(intervalMillis),
         timerEnabled = enabled,
