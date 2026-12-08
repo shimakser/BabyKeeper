@@ -33,3 +33,22 @@ The interface language is Russian, English, or the same as the phone. Android 7.
 - **Sounds.** Rain or white noise. The player has its own volume. Playback continues off the sounds screen until Stop. Back does not stop it.
 - **Night light.** A color and brightness from 1% to 100%. Start fills the screen. A tap or Back turns that light off without leaving the menu, and does not change system brightness.
 - **Language.** Russian, English, or the same as the phone.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="doc/home.png" alt="Home" width="220" /></td>
+    <td><img src="doc/calendar.png" alt="Calendar" width="220" /></td>
+    <td><img src="doc/sounds.png" alt="Sounds" width="220" /></td>
+  </tr>
+  <tr>
+    <td><img src="doc/light.png" alt="Night light" width="220" /></td>
+    <td><img src="doc/feed.png" alt="Feeding" width="220" /></td>
+    <td><img src="doc/sleep.png" alt="Sleep" width="220" /></td>
+  </tr>
+</table>
+
+
